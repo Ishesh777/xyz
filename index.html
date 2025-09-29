@@ -1,0 +1,862 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Urban Tree Planting Optimizer</title>
+    <style>
+        body {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .main-grid {
+            display: grid;
+            grid-template-columns: 1fr 2fr;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+
+        .control-panel {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            height: fit-content;
+        }
+
+        .map-container {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            position: relative;
+        }
+
+        .section-title {
+            font-size: 1.3rem;
+            font-weight: 600;
+            margin-bottom: 20px;
+            color: #2d3748;
+            border-bottom: 2px solid #e2e8f0;
+            padding-bottom: 10px;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        .input-group label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 500;
+            color: #4a5568;
+        }
+
+        .input-group select, .input-group input {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        .input-group select:focus, .input-group input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .analyze-btn {
+            width: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 15px;
+            border-radius: 10px;
+            font-size: 1.1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+            margin-bottom: 20px;
+        }
+
+        .analyze-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+        }
+
+        .analyze-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .map-canvas {
+            width: 100%;
+            height: 500px;
+            border: 2px solid #e2e8f0;
+            border-radius: 10px;
+            position: relative;
+            overflow: hidden;
+            background: #f7fafc;
+        }
+
+        .heatmap-grid {
+            display: grid;
+            grid-template-columns: repeat(20, 1fr);
+            grid-template-rows: repeat(15, 1fr);
+            width: 100%;
+            height: 100%;
+            gap: 1px;
+        }
+
+        .grid-cell {
+            transition: all 0.3s ease;
+            cursor: pointer;
+            position: relative;
+        }
+
+        .grid-cell:hover {
+            transform: scale(1.1);
+            z-index: 10;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+        }
+
+        .tree-icon {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 12px;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .grid-cell.recommended .tree-icon {
+            opacity: 1;
+        }
+
+        .legend {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 15px;
+            padding: 10px;
+            background: #f7fafc;
+            border-radius: 8px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 12px;
+        }
+
+        .legend-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 4px;
+        }
+
+        .results-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        .result-card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        .metric {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 0;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        .metric:last-child {
+            border-bottom: none;
+        }
+
+        .metric-label {
+            font-weight: 500;
+            color: #4a5568;
+        }
+
+        .metric-value {
+            font-weight: 600;
+            color: #2d3748;
+        }
+
+        .species-list {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .species-card {
+            background: #f7fafc;
+            padding: 15px;
+            border-radius: 10px;
+            border-left: 4px solid #667eea;
+        }
+
+        .species-name {
+            font-weight: 600;
+            color: #2d3748;
+            margin-bottom: 5px;
+        }
+
+        .species-info {
+            font-size: 12px;
+            color: #718096;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 40px;
+            color: #718096;
+        }
+
+        .loading.active {
+            display: block;
+        }
+
+        .spinner {
+            border: 3px solid #e2e8f0;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #e2e8f0;
+            border-radius: 4px;
+            overflow: hidden;
+            margin: 15px 0;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            width: 0%;
+            transition: width 0.3s ease;
+        }
+
+        @media (max-width: 768px) {
+            .main-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .results-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🌳 Urban Tree Planting Optimizer</h1>
+            <p>AI-powered analysis for optimal urban forest planning using satellite data and machine learning</p>
+        </div>
+
+        <div class="main-grid">
+            <div class="control-panel">
+                <h3 class="section-title">🛰️ Data Input & Configuration</h3>
+                
+                <div class="input-group">
+                    <label for="city-select">Select your city</label>
+                    <select id="city-select">
+                        <option value="phoenix">Delhi</option>
+                        <option value="atlanta">Mumbai</option>
+                        <option value="portland">New York</option>
+                        <option value="miami">London</option>
+                        <option value="detroit">Tokyo</option>
+                    </select>
+                </div>
+
+                <div class="input-group">
+                    <label for="data-source">Choose Data Type</label>
+                    <select id="data-source">
+                        <option value="landsat">High Detail</option>
+                        <option value="modis">Medium Detail</option>
+                        <option value="sentinel">Simple</option>
+                        <option value="mock">Basic Analysis</option>
+                    </select>
+                </div>
+
+                <div class="input-group">
+                    <label for="priority-weight">Planting Preference</label>
+                    <select id="priority-weight">
+                        <option value="high">Help poor areas first</option>
+                        <option value="medium">Balance everywhere</option>
+                        <option value="low">Fast & cheap</option>
+                    </select>
+                </div>
+
+                <div class="input-group">
+                    <label for="tree-budget">Number of Trees you want to plant</label>
+                    <input type="number" id="tree-budget" value="1000" min="100" max="10000" step="100">
+                </div>
+
+                <button class="analyze-btn" onclick="runOptimization()">
+                    🚀 Run AI Optimization
+                </button>
+
+                <div class="loading" id="loading">
+                    <div class="spinner"></div>
+                    <div id="loading-text">Initializing satellite data processing...</div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="progress-fill"></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="map-container">
+                <h3 class="section-title">🗺️ Optimization Results Map</h3>
+                <div class="map-canvas" id="map-canvas">
+                    <div class="heatmap-grid" id="heatmap-grid"></div>
+                </div>
+                <div class="legend">
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #ff4444;"></div>
+                        <span>High Heat / Low Green</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #ffaa44;"></div>
+                        <span>Medium Priority</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #44ff44;"></div>
+                        <span>Existing Green Cover</span>
+                    </div>
+                    <div class="legend-item">
+                        <div class="legend-color" style="background: #4444ff;"></div>
+                        <span>🌳 Recommended Planting</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="results-grid" id="results-section" style="display: none;">
+            <div class="result-card">
+                <h3 class="section-title">📊 Optimization Metrics</h3>
+                <div class="metric">
+                    <span class="metric-label">Trees Recommended</span>
+                    <span class="metric-value" id="trees-count">0</span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">Heat Reduction Potential</span>
+                    <span class="metric-value" id="heat-reduction">0°F</span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">Coverage Area</span>
+                    <span class="metric-value" id="coverage-area">0 acres</span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">Social Impact Score</span>
+                    <span class="metric-value" id="social-impact">0/100</span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">Infrastructure Conflicts</span>
+                    <span class="metric-value" id="conflicts">0</span>
+                </div>
+            </div>
+
+            <div class="result-card">
+                <h3 class="section-title">🌱 Recommended Species</h3>
+                <div class="species-list" id="species-list"></div>
+            </div>
+
+            <div class="result-card">
+                <h3 class="section-title">📈 Long-term Projections</h3>
+                <div class="metric">
+                    <span class="metric-label">CO₂ Captured (5 years)</span>
+                    <span class="metric-value" id="co2-5yr">0 tons</span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">CO₂ Captured (10 years)</span>
+                    <span class="metric-value" id="co2-10yr">0 tons</span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">CO₂ Captured (20 years)</span>
+                    <span class="metric-value" id="co2-20yr">0 tons</span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">Temperature Reduction (20yr)</span>
+                    <span class="metric-value" id="temp-20yr">0°F</span>
+                </div>
+                <div class="metric">
+                    <span class="metric-label">Economic Value (20yr)</span>
+                    <span class="metric-value" id="economic-value">$0</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Simulate advanced AI models and algorithms
+        class UrbanTreeOptimizer {
+            constructor() {
+                this.satelliteData = null;
+                this.heatMap = null;
+                this.ndviData = null;
+                this.socialData = null;
+                this.optimizationResults = null;
+            }
+
+            // Simulate satellite data processing
+            async processSatelliteData(city, dataSource) {
+                // Mock NDVI and temperature data based on city characteristics
+                const cityProfiles = {
+                    phoenix: { baseTemp: 95, greenCover: 0.15, socialNeed: 0.7 },
+                    atlanta: { baseTemp: 85, greenCover: 0.35, socialNeed: 0.6 },
+                    portland: { baseTemp: 75, greenCover: 0.45, socialNeed: 0.4 },
+                    miami: { baseTemp: 88, greenCover: 0.25, socialNeed: 0.65 },
+                    detroit: { baseTemp: 78, greenCover: 0.20, socialNeed: 0.8 }
+                };
+
+                const profile = cityProfiles[city];
+                const gridSize = 300; // 20x15 grid
+                
+                this.satelliteData = {
+                    temperature: new Array(gridSize).fill(0).map(() => 
+                        profile.baseTemp + (Math.random() - 0.5) * 20
+                    ),
+                    ndvi: new Array(gridSize).fill(0).map(() => 
+                        Math.max(0, Math.min(1, profile.greenCover + (Math.random() - 0.5) * 0.6))
+                    ),
+                    socialNeed: new Array(gridSize).fill(0).map(() => 
+                        Math.max(0, Math.min(1, profile.socialNeed + (Math.random() - 0.5) * 0.4))
+                    ),
+                    infrastructure: new Array(gridSize).fill(0).map(() => 
+                        Math.random() < 0.15 ? 1 : 0 // 15% infrastructure conflict
+                    )
+                };
+
+                return this.satelliteData;
+            }
+
+            // Simulate U-Net segmentation for suitable planting areas
+            async segmentPlantingAreas() {
+                const suitabilityScores = this.satelliteData.temperature.map((temp, i) => {
+                    const ndvi = this.satelliteData.ndvi[i];
+                    const infrastructure = this.satelliteData.infrastructure[i];
+                    const socialNeed = this.satelliteData.socialNeed[i];
+                    
+                    // Higher temperature + lower NDVI + no infrastructure + higher social need = better score
+                    let score = 0;
+                    score += (temp - 70) / 30 * 0.3; // Temperature factor
+                    score += (1 - ndvi) * 0.3; // Inverse NDVI factor
+                    score += socialNeed * 0.3; // Social need factor
+                    score -= infrastructure * 0.9; // Infrastructure penalty
+                    
+                    return Math.max(0, Math.min(1, score));
+                });
+
+                return suitabilityScores;
+            }
+
+            // Simulate Genetic Algorithm optimization
+            async optimizeTreePlacement(budget, priorityWeight) {
+                const suitabilityScores = await this.segmentPlantingAreas();
+                const treesPerBudget = Math.floor(budget / 50); // $50 per tree average
+                
+                // Create population of solutions
+                const populationSize = 50;
+                const generations = 20;
+                let population = [];
+
+                // Initialize population
+                for (let i = 0; i < populationSize; i++) {
+                    const solution = new Array(300).fill(0);
+                    const positions = this.getRandomPositions(treesPerBudget, suitabilityScores);
+                    positions.forEach(pos => solution[pos] = 1);
+                    population.push(solution);
+                }
+
+                // Evolve population
+                for (let gen = 0; gen < generations; gen++) {
+                    population = this.evolvePopulation(population, suitabilityScores, priorityWeight);
+                    
+                    // Update progress
+                    const progress = ((gen + 1) / generations) * 100;
+                    document.getElementById('progress-fill').style.width = progress + '%';
+                    await new Promise(resolve => setTimeout(resolve, 100));
+                }
+
+                // Return best solution
+                const bestSolution = population[0];
+                return this.calculateResults(bestSolution, suitabilityScores);
+            }
+
+            getRandomPositions(count, suitabilityScores) {
+                const positions = [];
+                const weightedIndices = [];
+                
+                // Create weighted array based on suitability
+                suitabilityScores.forEach((score, i) => {
+                    const weight = Math.floor(score * 100);
+                    for (let w = 0; w < weight; w++) {
+                        weightedIndices.push(i);
+                    }
+                });
+
+                while (positions.length < count && weightedIndices.length > 0) {
+                    const randomIndex = Math.floor(Math.random() * weightedIndices.length);
+                    const position = weightedIndices[randomIndex];
+                    
+                    if (!positions.includes(position)) {
+                        positions.push(position);
+                    }
+                }
+
+                return positions;
+            }
+
+            evolvePopulation(population, suitabilityScores, priorityWeight) {
+                // Calculate fitness for each solution
+                const fitness = population.map(solution => 
+                    this.calculateFitness(solution, suitabilityScores, priorityWeight)
+                );
+
+                // Sort by fitness
+                const sortedPopulation = population
+                    .map((solution, i) => ({ solution, fitness: fitness[i] }))
+                    .sort((a, b) => b.fitness - a.fitness);
+
+                // Keep top 50%, generate new 50%
+                const newPopulation = sortedPopulation.slice(0, 25).map(item => item.solution);
+                
+                // Crossover and mutation
+                while (newPopulation.length < 50) {
+                    const parent1 = newPopulation[Math.floor(Math.random() * 25)];
+                    const parent2 = newPopulation[Math.floor(Math.random() * 25)];
+                    const child = this.crossover(parent1, parent2);
+                    this.mutate(child, suitabilityScores);
+                    newPopulation.push(child);
+                }
+
+                return newPopulation;
+            }
+
+            calculateFitness(solution, suitabilityScores, priorityWeight) {
+                let fitness = 0;
+                const weights = { high: 0.7, medium: 0.5, low: 0.3 };
+                const socialWeight = weights[priorityWeight];
+
+                solution.forEach((hasTree, i) => {
+                    if (hasTree) {
+                        const temp = this.satelliteData.temperature[i];
+                        const ndvi = this.satelliteData.ndvi[i];
+                        const social = this.satelliteData.socialNeed[i];
+                        const infrastructure = this.satelliteData.infrastructure[i];
+
+                        // Cooling benefit
+                        fitness += (temp - 70) / 30 * 30;
+                        
+                        // Green cover improvement
+                        fitness += (1 - ndvi) * 20;
+                        
+                        // Social impact
+                        fitness += social * socialWeight * 25;
+                        
+                        // Infrastructure penalty
+                        fitness -= infrastructure * 50;
+                    }
+                });
+
+                return fitness;
+            }
+
+            crossover(parent1, parent2) {
+                const child = new Array(300);
+                const crossoverPoint = Math.floor(Math.random() * 300);
+                
+                for (let i = 0; i < 300; i++) {
+                    child[i] = i < crossoverPoint ? parent1[i] : parent2[i];
+                }
+                
+                return child;
+            }
+
+            mutate(solution, suitabilityScores) {
+                const mutationRate = 0.1;
+                
+                for (let i = 0; i < solution.length; i++) {
+                    if (Math.random() < mutationRate) {
+                        if (solution[i] === 1) {
+                            solution[i] = 0;
+                        } else if (suitabilityScores[i] > 0.3) {
+                            solution[i] = Math.random() < suitabilityScores[i] ? 1 : 0;
+                        }
+                    }
+                }
+            }
+
+            calculateResults(solution, suitabilityScores) {
+                const treeCount = solution.reduce((sum, val) => sum + val, 0);
+                let totalCooling = 0;
+                let totalSocialImpact = 0;
+                let conflicts = 0;
+
+                solution.forEach((hasTree, i) => {
+                    if (hasTree) {
+                        const temp = this.satelliteData.temperature[i];
+                        const social = this.satelliteData.socialNeed[i];
+                        const infrastructure = this.satelliteData.infrastructure[i];
+
+                        totalCooling += Math.max(0, (temp - 70) / 30 * 3); // Up to 3°F per tree
+                        totalSocialImpact += social * 100;
+                        conflicts += infrastructure;
+                    }
+                });
+
+                return {
+                    solution,
+                    treeCount,
+                    heatReduction: totalCooling.toFixed(1),
+                    coverageArea: (treeCount * 0.1).toFixed(1), // 0.1 acres per tree
+                    socialImpact: Math.round(totalSocialImpact / treeCount || 0),
+                    conflicts: conflicts,
+                    co2_5yr: (treeCount * 0.5).toFixed(1),
+                    co2_10yr: (treeCount * 1.2).toFixed(1),
+                    co2_20yr: (treeCount * 3.5).toFixed(1),
+                    temp20yr: (totalCooling * 1.8).toFixed(1),
+                    economicValue: (treeCount * 450).toLocaleString()
+                };
+            }
+
+            getRecommendedSpecies(city) {
+                const speciesDatabase = {
+                    phoenix: [
+                        { name: 'Palo Verde', info: 'Drought-resistant, 15°F cooling' },
+                        { name: 'Desert Willow', info: 'Native, low water needs' },
+                        { name: 'Texas Red Oak', info: 'Fast growth, high shade' },
+                        { name: 'Afghan Pine', info: 'Heat tolerant, evergreen' }
+                    ],
+                    atlanta: [
+                        { name: 'Southern Live Oak', info: 'Long-lived, excellent shade' },
+                        { name: 'Red Maple', info: 'Fast growth, fall color' },
+                        { name: 'Bald Cypress', info: 'Wet areas, unique texture' },
+                        { name: 'Sweetgum', info: 'Urban tolerant, colorful' }
+                    ],
+                    portland: [
+                        { name: 'Douglas Fir', info: 'Native evergreen, tall growth' },
+                        { name: 'Big Leaf Maple', info: 'Large canopy, native' },
+                        { name: 'Oregon White Oak', info: 'Drought tolerant when established' },
+                        { name: 'Pacific Madrone', info: 'Unique bark, berries' }
+                    ],
+                    miami: [
+                        { name: 'Royal Palm', info: 'Hurricane resistant, iconic' },
+                        { name: 'Live Oak', info: 'Salt tolerant, broad canopy' },
+                        { name: 'Bald Cypress', info: 'Flood tolerant, deciduous' },
+                        { name: 'Firebush', info: 'Native shrub, wildlife friendly' }
+                    ],
+                    detroit: [
+                        { name: 'Sugar Maple', info: 'Cold hardy, excellent fall color' },
+                        { name: 'American Elm', info: 'Disease-resistant varieties' },
+                        { name: 'Northern Red Oak', info: 'Fast growth, urban tolerant' },
+                        { name: 'Eastern Redbud', info: 'Spring flowers, small size' }
+                    ]
+                };
+
+                return speciesDatabase[city] || speciesDatabase.atlanta;
+            }
+        }
+
+        // Global optimizer instance
+        const optimizer = new UrbanTreeOptimizer();
+
+        // Initialize the heatmap grid
+        function initializeGrid() {
+            const grid = document.getElementById('heatmap-grid');
+            grid.innerHTML = '';
+            
+            for (let i = 0; i < 300; i++) {
+                const cell = document.createElement('div');
+                cell.className = 'grid-cell';
+                cell.innerHTML = '<span class="tree-icon">🌳</span>';
+                grid.appendChild(cell);
+            }
+        }
+
+        // Update the visual heatmap
+        function updateHeatmap(data, results = null) {
+            const cells = document.querySelectorAll('.grid-cell');
+            
+            cells.forEach((cell, i) => {
+                const temp = data.temperature[i];
+                const ndvi = data.ndvi[i];
+                const infrastructure = data.infrastructure[i];
+                
+                let color;
+                if (infrastructure) {
+                    color = '#666666'; // Gray for infrastructure
+                } else if (results && results.solution[i]) {
+                    color = '#4444ff'; // Blue for recommended planting
+                    cell.classList.add('recommended');
+                } else if (ndvi > 0.6) {
+                    color = '#44ff44'; // Green for existing vegetation
+                } else if (temp > 85 && ndvi < 0.3) {
+                    color = '#ff4444'; // Red for high heat, low green
+                } else if (temp > 80 || ndvi < 0.4) {
+                    color = '#ffaa44'; // Orange for medium priority
+                } else {
+                    color = '#88cc88'; // Light green for moderate areas
+                }
+                
+                cell.style.backgroundColor = color;
+                
+                // Add hover tooltip
+                cell.title = `Temp: ${temp.toFixed(1)}°F, NDVI: ${ndvi.toFixed(2)}, Infrastructure: ${infrastructure ? 'Yes' : 'No'}`;
+            });
+        }
+
+        // Display results
+        function displayResults(results, city) {
+            document.getElementById('trees-count').textContent = results.treeCount;
+            document.getElementById('heat-reduction').textContent = results.heatReduction + '°F';
+            document.getElementById('coverage-area').textContent = results.coverageArea + ' acres';
+            document.getElementById('social-impact').textContent = results.socialImpact + '/100';
+            document.getElementById('conflicts').textContent = results.conflicts;
+            
+            document.getElementById('co2-5yr').textContent = results.co2_5yr + ' tons';
+            document.getElementById('co2-10yr').textContent = results.co2_10yr + ' tons';
+            document.getElementById('co2-20yr').textContent = results.co2_20yr + ' tons';
+            document.getElementById('temp-20yr').textContent = results.temp20yr + '°F';
+            document.getElementById('economic-value').textContent = '$' + results.economicValue;
+
+            // Display recommended species
+            const speciesList = document.getElementById('species-list');
+            const species = optimizer.getRecommendedSpecies(city);
+            
+            speciesList.innerHTML = species.map(s => `
+                <div class="species-card">
+                    <div class="species-name">${s.name}</div>
+                    <div class="species-info">${s.info}</div>
+                </div>
+            `).join('');
+
+            document.getElementById('results-section').style.display = 'grid';
+        }
+
+        // Main optimization function
+        async function runOptimization() {
+            const city = document.getElementById('city-select').value;
+            const dataSource = document.getElementById('data-source').value;
+            const priority = document.getElementById('priority-weight').value;
+            const budget = parseInt(document.getElementById('tree-budget').value);
+
+            // Show loading
+            document.getElementById('loading').classList.add('active');
+            document.querySelector('.analyze-btn').disabled = true;
+            document.getElementById('results-section').style.display = 'none';
+
+            const loadingTexts = [
+                'Processing satellite imagery...',
+                'Running NDVI analysis...',
+                'Detecting heat islands...',
+                'Applying U-Net segmentation...',
+                'Running genetic algorithm...',
+                'Optimizing tree placement...',
+                'Calculating impact projections...'
+            ];
+
+            try {
+                // Simulate processing steps
+                for (let i = 0; i < loadingTexts.length; i++) {
+                    document.getElementById('loading-text').textContent = loadingTexts[i];
+                    await new Promise(resolve => setTimeout(resolve, 800));
+                }
+
+                // Process satellite data
+                const satelliteData = await optimizer.processSatelliteData(city, dataSource);
+                updateHeatmap(satelliteData);
+
+                // Run optimization
+                const results = await optimizer.optimizeTreePlacement(budget, priority);
+                
+                // Update visualization with results
+                updateHeatmap(satelliteData, results);
+                displayResults(results, city);
+
+            } catch (error) {
+                console.error('Optimization error:', error);
+                alert('An error occurred during optimization. Please try again.');
+            } finally {
+                // Hide loading
+                document.getElementById('loading').classList.remove('active');
+                document.querySelector('.analyze-btn').disabled = false;
+                document.getElementById('progress-fill').style.width = '0%';
+            }
+        }
+
+        // Initialize the application
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeGrid();
+            
+            // Generate initial mock data for demonstration
+            const mockData = {
+                temperature: new Array(300).fill(0).map(() => 75 + Math.random() * 20),
+                ndvi: new Array(300).fill(0).map(() => Math.random() * 0.8),
+                infrastructure: new Array(300).fill(0).map(() => Math.random() < 0.1 ? 1 : 0)
+            };
+            
+            updateHeatmap(mockData);
+        });
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'986d20a045660d97',t:'MTc1OTE2NjE3Ny4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
+
